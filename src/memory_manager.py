@@ -51,7 +51,7 @@ class MemoryManager:
         return size * self.TYPE_SIZE[element_type]
 
     def allocate_array(self, element_type, size):
-        """Register an array allocation in the current function scope."""
+        """Register an array allocation and enforce the function's budget."""
 
         allocation = self.calculate_array_size(element_type, size)
 
@@ -60,14 +60,19 @@ class MemoryManager:
 
         current_call = self.call_stack[-1]
 
-        new_usage = current_call["used"] + allocation
-
+        used = current_call["used"]
         budget = current_call["budget"]
+
+        new_usage = used + allocation
 
         if budget is not None and new_usage > budget:
             raise MemoryLimitError(
                 f"@memory budget exceeded in "
-                f"'{current_call['function']}'"
+                f"'{current_call['function']}': "
+                f"limit={budget} bytes, "
+                f"used={used} bytes, "
+                f"requested={allocation} bytes, "
+                f"required={new_usage} bytes"
             )
 
         current_call["used"] = new_usage

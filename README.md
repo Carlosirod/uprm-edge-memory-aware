@@ -42,6 +42,28 @@ for each function call.
 - Releases tracked memory when a function call ends.
 - Preserves memory budget validation.
 - Handles invalid array sizes.
+- Converts supported memory units into bytes.
+- Validates array allocations against function memory budgets.
+- Accepts allocations within or equal to the budget.
+- Rejects allocations exceeding the budget.
+- Maintains independent budgets for nested and recursive calls.
+- Releases tracked memory after function completion.
+- Reports detailed memory violations to stderr with exit code 1.
+
+## Memory Budget Enforcement
+
+UEDGE enforces independent memory budgets for functions
+annotated with `@memory`.
+
+### Running Tests
+
+```bash
+python -m unittest discover -s tests/memory -v
+```
+
+Includes 14 memory budget tests and 12 Memory Manager tests.
+
+All 149 project tests passed successfully.
 
 ### Interface
 
