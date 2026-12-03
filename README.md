@@ -22,6 +22,45 @@ This project develops the UEDGE programming language for Track A (Memory-Aware).
 - int: 4 bytes
 - float: 4 bytes
 
+## Memory Manager
+
+The Memory Manager tracks array allocations independently
+for each function call.
+
+### Memory Model
+
+- Integer: 4 bytes per element.
+- Float: 4 bytes per element.
+- 1 KB: 1024 bytes.
+- Boolean and string arrays are not counted.
+
+### Implementation
+
+- Tracks memory allocations in bytes.
+- Maintains independent memory scopes for function calls.
+- Supports nested and recursive function calls.
+- Releases tracked memory when a function call ends.
+- Preserves memory budget validation.
+- Handles invalid array sizes.
+
+### Interface
+
+- `enter_function()`: Creates a new memory scope.
+- `calculate_array_size()`: Calculates array size in bytes.
+- `allocate_array()`: Registers an array allocation.
+- `current_usage()`: Returns current tracked memory usage.
+- `exit_function()`: Releases the function's tracked memory.
+
+### Running Memory Manager Tests
+
+Run the following command from the project root:
+
+    python -m unittest discover -s tests/memory -v
+
+The Memory Manager includes 12 unit tests covering
+allocation tracking, memory release, independent function calls,
+nested calls, recursion, and invalid allocations.
+
 ## Testing
 
 The project includes integration tests to verify that the main UEDGE components work together correctly.
