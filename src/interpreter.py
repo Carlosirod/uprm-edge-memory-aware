@@ -161,8 +161,12 @@ class Interpreter:
             return environment.get(expression["name"])
 
         if expression_type == "index":
-            target = self.evaluate(expression["target"], environment)
-            index = self.evaluate(expression["index"], environment)
+            target = self.evaluate(
+                expression["target"], environment
+            )
+            index = self.evaluate(
+                expression["index"], environment
+            )
 
             if not isinstance(index, int) or isinstance(index, bool):
                 raise InterpreterError(
@@ -175,9 +179,80 @@ class Interpreter:
                 raise InterpreterError("Invalid array index")
 
         if expression_type == "binary":
-            left = self.evaluate(expression["left"], environment)
-            right = self.evaluate(expression["right"], environment)
             operation = expression["operator"]
+
+            # Logical AND with short-circuit evaluation
+            if operation == "and":
+                left = self.evaluate(
+                    expression["left"], environment
+                )
+
+                if not isinstance(left, bool):
+                    raise InterpreterError(
+                        "Logical AND requires boolean operands"
+                    )
+
+                if not left:
+                    return False
+
+                right = self.evaluate(
+                    expression["right"], environment
+                )
+
+                if not isinstance(right, bool):
+                    raise InterpreterError(
+                        "Logical AND requires boolean operands"
+                    )
+
+                return right
+
+            # Logical OR with short-circuit evaluation
+            if operation == "or":
+                left = self.evaluate(
+                    expression["left"], environment
+                )
+
+                if not isinstance(left, bool):
+                    raise InterpreterError(
+                        "Logical OR requires boolean operands"
+                    )
+
+                if left:
+                    return True
+
+                right = self.evaluate(
+                    expression["right"], environment
+                )
+
+                if not isinstance(right, bool):
+                    raise InterpreterError(
+                        "Logical OR requires boolean operands"
+                    )
+
+                return right
+
+            # Arithmetic and comparison expressions
+            left = self.evaluate(
+                expression["left"], environment
+            )
+            right = self.evaluate(
+                expression["right"], environment
+            )
+
+            if operation not in self.binary_operations:
+                raise InterpreterError(
+                    f"Unknown binary operator '{operation}'"
+                )
+
+            # Prevent boolean values from being used as numbers
+            arithmetic_operators = {"+", "-", "*", "/", "%"}
+
+            if operation in arithmetic_operators:
+                if isinstance(left, bool) or isinstance(right, bool):
+                    raise InterpreterError(
+                        f"Invalid operation: {left} {operation} {right}. "
+                        "Arithmetic operators do not accept boolean values"
+                    )
 
             if operation == "/" and right == 0:
                 raise InterpreterError("Division by zero")
@@ -186,22 +261,46 @@ class Interpreter:
                 raise InterpreterError("Modulo by zero")
 
             try:
-                return self.binary_operations[operation](left, right)
-            except (TypeError, ValueError, ZeroDivisionError):
+                return self.binary_operations[operation](
+                    left, right
+                )
+            except (TypeError, ValueError, ZeroDivisionError, OverflowError):
                 raise InterpreterError(
                     f"Invalid operation: {left} {operation} {right}"
                 )
 
         if expression_type == "unary":
-            value = self.evaluate(expression["value"], environment)
+            operation = expression["operator"]
+            value = self.evaluate(
+                expression["value"], environment
+            )
 
-            if expression["operator"] == "-":
-                return -value
+            # Logical NOT
+            if operation == "not":
+                if not isinstance(value, bool):
+                    raise InterpreterError(
+                        "Logical NOT requires a boolean operand"
+                    )
 
-            if expression["operator"] == "+":
+                return not value
+
+            # Unary minus and plus
+            if operation in ("-", "+"):
+                if isinstance(value, bool) or not isinstance(
+                    value, (int, float)
+                ):
+                    raise InterpreterError(
+                        f"Invalid unary operation: {operation}{value}"
+                    )
+
+                if operation == "-":
+                    return -value
+
                 return +value
 
-            raise InterpreterError("Invalid unary operator")
+            raise InterpreterError(
+                f"Invalid unary operator '{operation}'"
+            )
 
         if expression_type == "call":
             arguments = [
@@ -216,7 +315,9 @@ class Interpreter:
 
         if expression_type == "array":
             element_type = expression["element_type"]
-            size = self.evaluate(expression["size"], environment)
+            size = self.evaluate(
+                expression["size"], environment
+            )
 
             if (
                 not isinstance(size, int)
@@ -240,15 +341,21 @@ class Interpreter:
         )
 
     def assign(self, target, value_expression, environment):
-        value = self.evaluate(value_expression, environment)
+        value = self.evaluate(
+            value_expression, environment
+        )
 
         if target["type"] == "variable":
             environment.assign(target["name"], value)
             return
 
         if target["type"] == "index":
-            array = self.evaluate(target["target"], environment)
-            index = self.evaluate(target["index"], environment)
+            array = self.evaluate(
+                target["target"], environment
+            )
+            index = self.evaluate(
+                target["index"], environment
+            )
 
             if not isinstance(index, int) or isinstance(index, bool):
                 raise InterpreterError(
@@ -292,7 +399,9 @@ class Interpreter:
             self.memory.enter_function(name, budget)
 
         try:
-            self.execute(definition["body"], local_environment)
+            self.execute(
+                definition["body"], local_environment
+            )
         except ReturnSignal as signal:
             return signal.value
         finally:
