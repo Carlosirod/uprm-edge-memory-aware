@@ -2,6 +2,7 @@ import unittest
 
 from src.environment import Environment
 from src.errors import InterpreterError
+from src.interpreter import Interpreter
 
 
 class TestEnvironment(unittest.TestCase):
@@ -76,6 +77,174 @@ class TestEnvironment(unittest.TestCase):
 
         with self.assertRaises(InterpreterError):
             env.define("x", 20)
+
+    def test_interpreter_block_scope(self):
+        interpreter = Interpreter()
+
+        statements = [
+            {
+                "type": "let",
+                "name": "x",
+                "value": {"type": "literal", "value": 10},
+            },
+            {
+                "type": "block",
+                "statements": [
+                    {
+                        "type": "let",
+                        "name": "y",
+                        "value": {"type": "literal", "value": 20},
+                    },
+                    {
+                        "type": "assignment",
+                        "target": {"type": "variable", "name": "x"},
+                        "value": {"type": "literal", "value": 15},
+                    },
+                ],
+            },
+        ]
+
+        interpreter.run(statements)
+
+        self.assertEqual(interpreter.global_environment.get("x"), 15)
+
+        with self.assertRaises(InterpreterError):
+            interpreter.global_environment.get("y")
+
+    def test_function_scope(self):
+            interpreter = Interpreter()
+
+            statements = [
+                {
+                    "type": "function",
+                    "name": "example",
+                    "parameters": [],
+                    "body": {
+                        "type": "block",
+                        "statements": [
+                            {
+                                "type": "let",
+                                "name": "local",
+                                "value": {"type": "literal", "value": 42},
+                            }
+                        ],
+                    },
+                },
+                {
+                    "type": "call",
+                    "name": "example",
+                    "arguments": [],
+                },
+            ]
+
+            interpreter.run(statements)
+
+            with self.assertRaises(InterpreterError):
+                interpreter.global_environment.get("local")
+
+    def test_while_scope(self):
+            interpreter = Interpreter()
+
+            statements = [
+                {
+                    "type": "let",
+                    "name": "x",
+                    "value": {"type": "literal", "value": 0},
+                },
+                {
+                    "type": "while",
+                    "condition": {
+                        "type": "binary",
+                        "operator": "<",
+                        "left": {"type": "variable", "name": "x"},
+                        "right": {"type": "literal", "value": 3},
+                    },
+                    "body": {
+                        "type": "block",
+                        "statements": [
+                            {
+                                "type": "let",
+                                "name": "temporary",
+                                "value": {"type": "literal", "value": 10},
+                            },
+                            {
+                                "type": "assignment",
+                                "target": {"type": "variable", "name": "x"},
+                                "value": {
+                                    "type": "binary",
+                                    "operator": "+",
+                                    "left": {"type": "variable", "name": "x"},
+                                    "right": {"type": "literal", "value": 1},
+                                },
+                            },
+                        ],
+                    },
+                },
+            ]
+
+            interpreter.run(statements)
+
+            self.assertEqual(interpreter.global_environment.get("x"), 3)
+
+            with self.assertRaises(InterpreterError):
+                interpreter.global_environment.get("temporary")
+
+    def test_for_scope(self):
+            interpreter = Interpreter()
+
+            statements = [
+                {
+                    "type": "let",
+                    "name": "total",
+                    "value": {"type": "literal", "value": 0},
+                },
+                {
+                    "type": "for",
+                    "initial": {
+                        "type": "let",
+                        "name": "i",
+                        "value": {"type": "literal", "value": 0},
+                    },
+                    "condition": {
+                        "type": "binary",
+                        "operator": "<",
+                        "left": {"type": "variable", "name": "i"},
+                        "right": {"type": "literal", "value": 3},
+                    },
+                    "update": {
+                        "type": "assignment",
+                        "target": {"type": "variable", "name": "i"},
+                        "value": {
+                            "type": "binary",
+                            "operator": "+",
+                            "left": {"type": "variable", "name": "i"},
+                            "right": {"type": "literal", "value": 1},
+                        },
+                    },
+                    "body": {
+                        "type": "block",
+                        "statements": [
+                            {
+                                "type": "assignment",
+                                "target": {"type": "variable", "name": "total"},
+                                "value": {
+                                    "type": "binary",
+                                    "operator": "+",
+                                    "left": {"type": "variable", "name": "total"},
+                                    "right": {"type": "literal", "value": 1},
+                                },
+                            }
+                        ],
+                    },
+                },
+            ]
+
+            interpreter.run(statements)
+
+            self.assertEqual(interpreter.global_environment.get("total"), 3)
+
+            with self.assertRaises(InterpreterError):
+                interpreter.global_environment.get("i")
 
 
 if __name__ == "__main__":

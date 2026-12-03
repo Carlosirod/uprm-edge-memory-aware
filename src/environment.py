@@ -2,6 +2,22 @@ from src.errors import InterpreterError
 
 
 class Environment:
+    """
+    Runtime environment for UEDGE variables.
+
+    Each environment stores variables in its own scope and may
+    reference a parent environment.
+
+    Methods:
+        define(name, value): Declare a variable in the current scope.
+        get(name): Retrieve a variable from the current or parent scope.
+        assign(name, value): Update an existing variable.
+        create_child(): Create a nested environment.
+
+    Raises:
+        InterpreterError: If a variable is undefined or already
+        declared in the current scope.
+    """
     def __init__(self, parent=None):
         self.variables = {}
         self.parent = parent
