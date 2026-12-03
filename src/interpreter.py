@@ -311,4 +311,7 @@ class Interpreter:
         if value is None:
             return "null"
 
+        if isinstance(value, float) and value.is_integer():
+            return str(int(value))
+
         return str(value)
