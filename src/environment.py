@@ -1,3 +1,5 @@
+from src.errors import InterpreterError
+
 
 class Environment:
     def __init__(self, parent=None):
@@ -6,7 +8,7 @@ class Environment:
 
     def define(self, name, value):
         if name in self.variables:
-            raise RuntimeError(
+            raise InterpreterError(
                 f"Variable '{name}' is already defined"
             )
 
@@ -19,7 +21,7 @@ class Environment:
         if self.parent is not None:
             return self.parent.get(name)
 
-        raise RuntimeError(
+        raise InterpreterError(
             f"Variable '{name}' is not defined"
         )
 
@@ -32,6 +34,9 @@ class Environment:
             self.parent.assign(name, value)
             return
 
-        raise RuntimeError(
+        raise InterpreterError(
             f"Variable '{name}' is not defined"
         )
+
+    def create_child(self):
+        return Environment(parent=self)
