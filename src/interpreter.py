@@ -1,3 +1,4 @@
+
 import ast
 import operator
 
@@ -56,8 +57,11 @@ class Interpreter:
             return
 
         if statement_type == "block":
+            block_environment = environment.create_child()
+
             for child in statement["statements"]:
-                self.execute(child, environment)
+                self.execute(child, block_environment)
+
             return
 
         if statement_type == "function":
@@ -107,17 +111,20 @@ class Interpreter:
             return
 
         if statement_type == "for":
+            loop_environment = environment.create_child()
+
             if statement["initial"] is not None:
-                self.execute(statement["initial"], environment)
+                self.execute(statement["initial"], loop_environment)
 
             while (
                 statement["condition"] is None
-                or self.evaluate(statement["condition"], environment)
+                or self.evaluate(statement["condition"], loop_environment)
             ):
-                self.execute(statement["body"], environment)
+                self.execute(statement["body"], loop_environment)
 
                 if statement["update"] is not None:
-                    self.execute(statement["update"], environment)
+                    self.execute(statement["update"], loop_environment)
+
             return
 
         if statement_type == "return":
