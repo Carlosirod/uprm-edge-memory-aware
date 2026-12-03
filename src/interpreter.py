@@ -3,8 +3,8 @@ import ast
 import operator
 
 from src.environment import Environment
-from src.errors import InterpreterError, ReturnSignal
-from src.memory_manager import MemoryManager, MemoryLimitError
+from src.errors import InterpreterError, ReturnSignal, MemoryLimitError
+from src.memory_manager import MemoryManager
 
 
 class Interpreter:
@@ -393,10 +393,8 @@ class Interpreter:
             local_environment.define(parameter, argument)
 
         budget = function_info["budget_bytes"]
-        memory_started = budget is not None
 
-        if memory_started:
-            self.memory.enter_function(name, budget)
+        self.memory.enter_function(name, budget)
 
         try:
             self.execute(
@@ -405,8 +403,7 @@ class Interpreter:
         except ReturnSignal as signal:
             return signal.value
         finally:
-            if memory_started:
-                self.memory.exit_function()
+            self.memory.exit_function()
 
         return None
 
