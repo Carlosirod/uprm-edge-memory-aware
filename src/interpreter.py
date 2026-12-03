@@ -3,7 +3,7 @@ import ast
 import operator
 
 from src.environment import Environment
-from src.errors import InterpreterError, ReturnSignal, MemoryLimitError
+from src.errors import InterpreterError, ReturnSignal
 from src.memory_manager import MemoryManager
 
 
@@ -315,24 +315,12 @@ class Interpreter:
 
         if expression_type == "array":
             element_type = expression["element_type"]
+
             size = self.evaluate(
                 expression["size"], environment
             )
 
-            if (
-                not isinstance(size, int)
-                or isinstance(size, bool)
-                or size < 0
-            ):
-                raise InterpreterError(
-                    "Array size must be a non-negative integer"
-                )
-
-            if element_type in ("int", "float"):
-                try:
-                    self.memory.allocate_array(element_type, size)
-                except MemoryLimitError as error:
-                    raise InterpreterError(str(error))
+            self.memory.allocate_array(element_type, size)
 
             return [None] * size
 
