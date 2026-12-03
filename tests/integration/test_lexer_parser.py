@@ -43,6 +43,17 @@ class TestLexerParser(unittest.TestCase):
             ]
         )
 
+    def test_lexer_recognizes_logical_operators(self):
+        lexer = build_lexer()
+        lexer.input("and or not")
+
+        token_types = [token.type for token in lexer]
+
+        self.assertEqual(
+            token_types,
+            ["AND", "OR", "NOT"]
+        )
+
     def test_lexer_ignores_comments(self):
         lexer = build_lexer()
         lexer.input("let x = 10; // this is a comment")
@@ -85,6 +96,24 @@ class TestLexerParser(unittest.TestCase):
         program = parse("let result = 5 + 3 * 2;")
 
         self.assertEqual(program[0]["type"], "let")
+
+    def test_parser_logical_expression(self):
+        program = parse("true and not false;")
+
+        expression = program[0]
+
+        self.assertEqual(expression["type"], "binary")
+        self.assertEqual(expression["operator"], "and")
+        self.assertEqual(expression["right"]["type"], "unary")
+        self.assertEqual(expression["right"]["operator"], "not")
+
+    def test_parser_logical_operator_precedence(self):
+        program = parse("true or false and true;")
+
+        expression = program[0]
+
+        self.assertEqual(expression["operator"], "or")
+        self.assertEqual(expression["right"]["operator"], "and")
 
     def test_parser_function_definition(self):
         program = parse("""

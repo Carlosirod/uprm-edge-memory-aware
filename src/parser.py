@@ -21,12 +21,13 @@ MEMORY_TYPE_BYTES = {
 precedence = (
     ("nonassoc", "IF_WITHOUT_ELSE"),
     ("nonassoc", "ELSE"),
+    ("left", "OR"),
+    ("left", "AND"),
     ("nonassoc", "EQ", "NE", "LT", "LE", "GT", "GE"),
     ("left", "PLUS", "MINUS"),
     ("left", "TIMES", "DIVIDE", "MOD"),
-    ("right", "UMINUS", "UPLUS"),
+    ("right", "NOT", "UMINUS", "UPLUS"),
 )
-
 
 def p_program(p):
     """program : statement_list"""
@@ -230,7 +231,9 @@ def p_expression_binary(p):
                   | expression LT expression
                   | expression LE expression
                   | expression GT expression
-                  | expression GE expression"""
+                  | expression GE expression
+                  | expression AND expression
+                  | expression OR expression"""
 
     p[0] = {
         "type": "binary",
@@ -242,7 +245,8 @@ def p_expression_binary(p):
 
 def p_expression_unary(p):
     """expression : MINUS expression %prec UMINUS
-                  | PLUS expression %prec UPLUS"""
+                  | PLUS expression %prec UPLUS
+                  | NOT expression %prec NOT"""
 
     p[0] = {
         "type": "unary",
